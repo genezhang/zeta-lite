@@ -7,10 +7,10 @@ client-side — no server, no network, no install. Think
 async-MVCC core that supports **overlapping, snapshot-isolated transactions** on
 a single thread.
 
-> **Free to use, not open source.** The compiled build is free for any use,
-> including commercial (see [LICENSE](LICENSE)). The engine source is not in this
-> repo — it is the closed Zeta engine, available separately under NDA.
-> Pre-release software.
+> **Apache-2.0.** The files in this repo, and every compiled build released after
+> v0.1.0, are licensed under the [Apache License 2.0](LICENSE). The source of the Zeta
+> engine is not published, so this is a freely licensed binary, not an open-source
+> engine (see [License](#license)). Pre-release software.
 
 - **~2.8 MB gzipped** — smaller than PGlite (~3 MB).
 - **Real SQL** — the same parser / planner / optimizer / executor as the Zeta
@@ -31,10 +31,10 @@ a single thread.
 
 | Path | Contents | License |
 |---|---|---|
-| `playground/` | The interactive SQL console (hand-authored HTML/JS) | Zeta Lite License |
+| `playground/` | The interactive SQL console (hand-authored HTML/JS) | Apache-2.0 |
 | `playground/vendor/` | Bundled CodeMirror editor | MIT (its own `LICENSE-codemirror`) |
-| `scripts/` | Fetch/verify the published `.wasm` artifact | Zeta Lite License |
-| `docs/sql_reference.md` | The SQL surface reachable from this build | Zeta Lite License |
+| `scripts/` | Fetch/verify the published `.wasm` artifact | Apache-2.0 |
+| `docs/sql_reference.md` | The SQL surface reachable from this build | Apache-2.0 |
 
 The compiled `zeta_wasm_bg.wasm` engine artifact is **not committed** to this
 repo. It is attached to this repo's **GitHub Releases** as loose files with a
@@ -160,11 +160,18 @@ This is a **v0.1 preview**. Known boundaries:
 
 ## License
 
-[Zeta Lite License](LICENSE) — **free to use, including commercially; not open
-source.** The compiled build is free for any purpose; the only restrictions are
-keeping notices intact, no reverse-engineering the `.wasm` to source, and no
-using it to build a competing database. The engine source is not in this repo —
-it is available separately under NDA. Bundled CodeMirror retains its own MIT
-license.
+[Apache License 2.0](LICENSE), see also [NOTICE](NOTICE). It covers the compiled
+`.wasm`, its JavaScript/TypeScript glue, and the files in this repo. The engine's
+source code is not published and the license grants no access to it, so although
+Apache-2.0 is an OSI-approved license, the engine is not "open source" in the OSI
+sense. Bundled CodeMirror keeps its own MIT license.
+
+If you redistribute the `.wasm`, keep `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.txt`
+and `RUST-STD-COPYRIGHT.html` with it; every release after
+v0.1.0 carries all four.
+
+**v0.1.0 is not covered by this:** it was released under the earlier
+[Zeta Lite License](https://github.com/genezhang/zeta-lite/blob/v0.1.0/LICENSE), which
+still applies to that artifact. Releases after it are Apache-2.0.
 
 For licensing questions or engine-source access: genegzhang@gmail.com
