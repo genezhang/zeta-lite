@@ -36,25 +36,37 @@ mkdir -p "$dest"
 files=(zeta_wasm.js zeta_wasm_bg.wasm zeta_wasm.d.ts zeta_wasm_bg.wasm.d.ts)
 
 # These travel WITH the .wasm but are not imported by the playground:
-#   - THIRD-PARTY-NOTICES.txt : third-party license notices (legally required).
+#   - LICENSE, NOTICE         : the Apache-2.0 license of the artifact.
+#   - THIRD-PARTY-NOTICES.txt,
+#     RUST-STD-COPYRIGHT.html : third-party license notices (legally required).
 #   - build-info.json         : provenance — which monorepo commit / zeta-wasm
 #                               tag produced this artifact, for bug triage.
 # Copied best-effort (warn, don't fail) so an older artifact that predates them
-# doesn't break the fetch — but a current artifact always carries both.
-sidecar_files=(THIRD-PARTY-NOTICES.txt build-info.json)
+# doesn't break the fetch — but a current artifact always carries them all.
+# (v0.1.0 predates LICENSE, NOTICE and RUST-STD-COPYRIGHT.html: it was released
+# under the license in this repo's v0.1.0 tag.)
+sidecar_files=(LICENSE NOTICE THIRD-PARTY-NOTICES.txt RUST-STD-COPYRIGHT.html build-info.json)
+
+# copy_sidecars <where, for the warning> <dir>... : each file from the first dir that
+# has it, after the .wasm. One that this artifact lacks is removed, or an earlier
+# fetch's license would stay beside it.
+copy_sidecars() {
+  local where="$1" f d; shift
+  for f in "${sidecar_files[@]}"; do
+    for d in "$@"; do
+      [[ -f "$d/$f" ]] && { cp "$d/$f" "$dest/$f"; continue 2; }
+    done
+    rm -f "$dest/$f"
+    echo "    (warning: $f not found in $where — should ship with the .wasm)" >&2
+  done
+}
 
 if [[ -n "${ZETA_LITE_PKG:-}" ]]; then
   echo "==> copying artifact from local build: $ZETA_LITE_PKG"
   for f in "${files[@]}"; do
     cp "$ZETA_LITE_PKG/$f" "$dest/$f"
   done
-  for f in "${sidecar_files[@]}"; do
-    if [[ -f "$ZETA_LITE_PKG/$f" ]]; then
-      cp "$ZETA_LITE_PKG/$f" "$dest/$f"
-    else
-      echo "    (warning: $f not found in build — should ship with the .wasm)" >&2
-    fi
-  done
+  copy_sidecars "the build" "$ZETA_LITE_PKG"
 
 elif [[ "${ZETA_LITE_SOURCE:-github}" == "npm" ]]; then
   ver="${1:-latest}"
@@ -122,15 +134,7 @@ elif [[ "${ZETA_LITE_SOURCE:-github}" == "npm" ]]; then
   done
   # Sidecars ship at the tarball's package root (npm `files` list); they may not
   # be inside a pkg-web/ subdir. Copy best-effort from either location.
-  for f in "${sidecar_files[@]}"; do
-    if [[ -f "$srcdir/$f" ]]; then
-      cp "$srcdir/$f" "$dest/$f"
-    elif [[ -f "$tmp/package/$f" ]]; then
-      cp "$tmp/package/$f" "$dest/$f"
-    else
-      echo "    (warning: $f not found in package — should ship with the .wasm)" >&2
-    fi
-  done
+  copy_sidecars "the package" "$srcdir" "$tmp/package"
 
 else
   # Default: GitHub Release. Download loose assets by URL and verify every one
@@ -201,13 +205,7 @@ else
     fi
   done
   # Sidecars: copy if the release carried them (they should).
-  for f in "${sidecar_files[@]}"; do
-    if [[ -f "$tmp/$f" ]]; then
-      cp "$tmp/$f" "$dest/$f"
-    else
-      echo "    (warning: $f not in release assets — should ship with the .wasm)" >&2
-    fi
-  done
+  copy_sidecars "the release" "$tmp"
 fi
 
 echo "==> done. Artifact in $dest:"

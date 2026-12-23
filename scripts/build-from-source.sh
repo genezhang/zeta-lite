@@ -27,42 +27,13 @@ if [[ -z "$repo" || ! -d "$repo/crates/zeta-wasm" ]]; then
   exit 1
 fi
 
+# The monorepo's own packaging script, so that this is the build that ships: its size
+# flags and time-zone list, and the license files. It stops when the third-party
+# notices are out of date.
 crate="$repo/crates/zeta-wasm"
-echo "==> building zeta-wasm (release, Memory-only wasm surface) from $crate"
-( cd "$crate" && \
-  RUSTFLAGS='--cfg getrandom_backend="wasm_js"' \
-    cargo build --release --no-default-features --features wasm \
-    --target wasm32-unknown-unknown )
+bash "$crate/npm/build-npm.sh"
 
-# zeta-wasm declares its own `[workspace]` (isolated, like zeta-embedded), so
-# cargo writes to the CRATE-local target/, not the monorepo root's. Honor an
-# explicit CARGO_TARGET_DIR first, then the crate-local dir, then the repo root
-# — covering every layout instead of assuming one.
-rel="wasm32-unknown-unknown/release/zeta_wasm.wasm"
-wasm=""
-for cand in "${CARGO_TARGET_DIR:+$CARGO_TARGET_DIR/$rel}" \
-            "$crate/target/$rel" \
-            "$repo/target/$rel"; do
-  [[ -n "$cand" && -f "$cand" ]] && { wasm="$cand"; break; }
-done
-if [[ -z "$wasm" ]]; then
-  echo "!! built wasm not found. Looked in:" >&2
-  [[ -n "${CARGO_TARGET_DIR:-}" ]] && echo "   \$CARGO_TARGET_DIR/$rel" >&2
-  echo "   $crate/target/$rel" >&2
-  echo "   $repo/target/$rel" >&2
-  echo "   (zeta-wasm is an isolated workspace — its build lands in the" >&2
-  echo "    crate-local target/ unless CARGO_TARGET_DIR redirects it.)" >&2
-  exit 1
-fi
-echo "==> found wasm: $wasm"
-
-echo "==> wasm-bindgen --target web -> $dest"
-mkdir -p "$dest"
-wasm-bindgen --target web --out-dir "$dest" "$wasm"
-
-echo "==> size report (gzip = transfer size)"
-bg="$dest/zeta_wasm_bg.wasm"
-raw=$(stat -c%s "$bg"); gz=$(gzip -c "$bg" | wc -c)
-awk -v r="$raw" -v g="$gz" 'BEGIN{
-  printf "    raw  : %.2f MB\n    gzip : %.2f MB   (PGlite reference ~3.0 MB)\n", r/1048576, g/1048576 }'
-echo "==> done."
+# Emptied first: a build-info.json of an earlier fetch would name another build.
+rm -rf "$dest"; mkdir -p "$dest"
+cp -r "$crate/npm/pkg-web/." "$dest/"
+echo "==> done. Artifact in $dest"

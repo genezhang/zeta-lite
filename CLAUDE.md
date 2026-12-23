@@ -6,11 +6,11 @@ Guidance for Claude Code when working in the **zeta-lite** public-facing repo.
 
 zeta-lite is the **public distribution repo** for the WebAssembly build of the
 Zeta database engine — the in-browser teaser for the closed Zeta server/embedded
-products. The compiled build is **free to use, including commercially, but not
-open source**. It mirrors the `genezhang/zeta-embedded` distribution pattern: the
-closed engine stays in the private monorepo (`genezhang/zeta`), and this repo
-holds the **hand-authored surface** plus the mechanics to fetch/run the published
-binary.
+products. The compiled build and this repo are **Apache-2.0**; the **engine source is
+not published**, so don't call the engine open source. It mirrors the
+`genezhang/zeta-embedded` distribution pattern: the closed engine stays in the
+private monorepo (`genezhang/zeta`), and this repo holds the **hand-authored
+surface** plus the mechanics to fetch/run the published binary.
 
 **This repo does NOT contain the engine source.** The compiled
 `zeta_wasm_bg.wasm` is built in the monorepo (`crates/zeta-wasm`) and published
@@ -29,8 +29,9 @@ to npm / GitHub Releases. Do not attempt to add engine Rust source here.
 - `scripts/` — `fetch-artifact.sh` (pull published wasm), `build-from-source.sh`
   (rebuild from the monorepo, maintainers only).
 - `docs/sql_reference.md` — the SQL surface reachable from this build.
-- `LICENSE` — Zeta Lite License (free to use, including commercially; **not**
-  open source — the engine source is not in this repo).
+- `LICENSE`, `NOTICE` — Apache-2.0, for the compiled build and everything here. A
+  release attaches both, with `THIRD-PARTY-NOTICES.txt` and
+  `RUST-STD-COPYRIGHT.html`. v0.1.0 keeps the license it was released under.
 
 ## Source of truth
 
