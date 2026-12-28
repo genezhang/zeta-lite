@@ -5,8 +5,8 @@ inside the browser (or a JS runtime) — in the page's own sandbox, with no serv
 and no network. Its security posture is shaped around being a well-behaved
 client-side guest.
 
-> Zeta Lite is free to use but not open source; the engine source is not in this
-> repo. Please report vulnerabilities privately (see below) rather than in public
+> Zeta Lite is Apache-2.0 licensed after v0.1.0, but the engine source is not published. Please
+> report vulnerabilities privately (see below) rather than in public
 > issues, so a fix can ship before details are public.
 
 ## Reporting a Vulnerability

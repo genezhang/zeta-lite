@@ -8,12 +8,12 @@
 # and verifies them against that manifest.
 #
 # Usage:
-#   scripts/cut-release.sh v0.1.0 /path/to/pkg-web
-#   scripts/cut-release.sh v0.1.0 /path/to/pkg-web --draft   # stage without publishing
+#   scripts/cut-release.sh v0.2.0 /path/to/pkg-web
+#   scripts/cut-release.sh v0.2.0 /path/to/pkg-web --draft   # stage without publishing
 #
-# The pkg-web dir must contain the 4 web-target files and should contain the two
-# sidecars (notices + provenance). build-info.json is what lets a bug report name
-# the exact engine build, so its absence is a hard error, not a warning.
+# The pkg-web dir must contain the 4 web-target files, the license and notice files
+# and build-info.json, which is what lets a bug report name the exact engine build:
+# a missing one is an error.
 #
 # Requires: gh (authenticated), sha256sum. Run from a clean checkout on the tag's
 # target commit (the release is created against the current default branch head
@@ -28,16 +28,17 @@ draft_flag=""
 [[ "${3:-}" == "--draft" ]] && draft_flag="--draft"
 
 if [[ -z "$tag" || -z "$pkg" ]]; then
-  echo "usage: $0 <tag e.g. v0.1.0> <path/to/pkg-web> [--draft]" >&2
+  echo "usage: $0 <tag e.g. v0.2.0> <path/to/pkg-web> [--draft]" >&2
   exit 2
 fi
-[[ "$tag" == v* ]] || { echo "!! tag should be v-prefixed (e.g. v0.1.0), got: $tag" >&2; exit 2; }
+[[ "$tag" == v* ]] || { echo "!! tag should be v-prefixed (e.g. v0.2.0), got: $tag" >&2; exit 2; }
+[[ "$tag" != v0.1.0 ]] || { echo "!! v0.1.0 was released under the earlier license: its assets stay as they are." >&2; exit 2; }
 [[ -d "$pkg" ]] || { echo "!! pkg-web dir not found: $pkg" >&2; exit 2; }
 
 # Required web-target files — must all be present.
 required=(zeta_wasm.js zeta_wasm_bg.wasm zeta_wasm.d.ts zeta_wasm_bg.wasm.d.ts)
 # Sidecars that travel with the wasm.
-notices="THIRD-PARTY-NOTICES.txt"
+notices=(LICENSE NOTICE THIRD-PARTY-NOTICES.txt RUST-STD-COPYRIGHT.html)
 buildinfo="build-info.json"
 
 missing=0
@@ -55,10 +56,18 @@ if [[ ! -f "$pkg/$buildinfo" ]]; then
   echo '     "monorepoTag": "zeta-wasm-'"$tag"'", "built": "'"$(date -u +%Y-%m-%d)"'" }' >&2
   exit 1
 fi
-if [[ ! -f "$pkg/$notices" ]]; then
-  echo "!! $notices is required (third-party license notices ship with the wasm)." >&2
+for f in "${notices[@]}"; do
+  [[ -f "$pkg/$f" ]] || {
+    echo "!! $f is required (the license and the notices ship with the wasm;" >&2
+    echo "   the monorepo's crates/zeta-wasm/npm/build-npm.sh puts them there)." >&2
+    exit 1
+  }
+done
+# The artifact goes out under this repo's license and no other.
+cmp -s "$pkg/LICENSE" "$(dirname "$0")/../LICENSE" || {
+  echo "!! $pkg/LICENSE is not this repo's LICENSE." >&2
   exit 1
-fi
+}
 
 echo "==> provenance for this release:"
 cat "$pkg/$buildinfo"
@@ -67,7 +76,7 @@ echo
 # Stage assets + a manifest in a temp dir so we never mutate the source build.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-assets=("${required[@]}" "$notices" "$buildinfo")
+assets=("${required[@]}" "${notices[@]}" "$buildinfo")
 for f in "${assets[@]}"; do cp "$pkg/$f" "$tmp/$f"; done
 
 echo "==> generating SHA256SUMS over ${#assets[@]} assets"
